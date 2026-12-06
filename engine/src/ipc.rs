@@ -1,3 +1,4 @@
+use crate::firewall;
 use crate::limiter::{AppRule, BandwidthManager};
 use serde::{Deserialize, Serialize};
 use std::sync::{Arc, Mutex};
@@ -27,6 +28,7 @@ pub struct IpcResponse {
 pub struct StatsPayload {
     pub max_bps: u64,
     pub driver_active: bool,
+    pub is_elevated: bool,
     pub apps: Vec<AppRule>,
 }
 
@@ -46,13 +48,14 @@ pub fn dispatch_request(
     req: IpcRequest,
     manager: &Arc<Mutex<BandwidthManager>>,
     driver_active: bool,
+    is_elevated: bool,
 ) -> IpcResponse {
     let now = Instant::now();
     match req.method.as_str() {
         "ping" => IpcResponse {
             id: req.id,
             ok: true,
-            result: Some(serde_json::json!({ "pong": true, "driver_active": driver_active })),
+            result: Some(serde_json::json!({ "pong": true, "driver_active": driver_active, "is_elevated": is_elevated })),
             error: None,
         },
         "get_stats" => {
@@ -60,6 +63,7 @@ pub fn dispatch_request(
             let payload = StatsPayload {
                 max_bps: mgr.max_bps(),
                 driver_active,
+                is_elevated,
                 apps: mgr.snapshot(now),
             };
             IpcResponse {
@@ -71,8 +75,15 @@ pub fn dispatch_request(
         }
         "set_limit" => match serde_json::from_value::<SetLimitParams>(req.params) {
             Ok(p) => {
-                let mut mgr = manager.lock().unwrap();
-                mgr.set_limit(&p.process, p.percent, p.paused, now);
+                let exe_path = {
+                    let mut mgr = manager.lock().unwrap();
+                    mgr.set_limit(&p.process, p.percent, p.paused, now);
+                    mgr.get_exe_path(&p.process)
+                };
+                if !driver_active && is_elevated {
+                    let should_block = p.paused || p.percent == 0;
+                    let _ = firewall::set_app_blocked(&p.process, &exe_path, should_block);
+                }
                 IpcResponse {
                     id: req.id,
                     ok: true,
@@ -115,7 +126,11 @@ pub fn dispatch_request(
 }
 
 #[cfg(windows)]
-pub fn run_named_pipe_server(manager: Arc<Mutex<BandwidthManager>>, driver_active: bool) {
+pub fn run_named_pipe_server(
+    manager: Arc<Mutex<BandwidthManager>>,
+    driver_active: bool,
+    is_elevated: bool,
+) {
     use std::ffi::OsStr;
     use std::io::{BufRead, BufReader, Write};
     use std::os::windows::ffi::OsStrExt;
@@ -174,7 +189,7 @@ pub fn run_named_pipe_server(manager: Arc<Mutex<BandwidthManager>>, driver_activ
                     continue;
                 }
                 let resp = match serde_json::from_str::<IpcRequest>(trimmed) {
-                    Ok(req) => dispatch_request(req, &mgr, driver_active),
+                    Ok(req) => dispatch_request(req, &mgr, driver_active, is_elevated),
                     Err(e) => IpcResponse {
                         id: 0,
                         ok: false,
@@ -207,7 +222,7 @@ mod tests {
             method: "set_limit".into(),
             params: serde_json::json!({"process": "discord.exe", "percent": 25, "paused": false}),
         };
-        let resp = dispatch_request(req, &mgr, false);
+        let resp = dispatch_request(req, &mgr, false, false);
         assert!(resp.ok);
 
         let stats_req = IpcRequest {
@@ -215,7 +230,7 @@ mod tests {
             method: "get_stats".into(),
             params: serde_json::Value::Null,
         };
-        let stats_resp = dispatch_request(stats_req, &mgr, false);
+        let stats_resp = dispatch_request(stats_req, &mgr, false, false);
         assert!(stats_resp.ok);
         let result = stats_resp.result.unwrap();
         let apps = result["apps"].as_array().unwrap();

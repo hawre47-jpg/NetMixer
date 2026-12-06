@@ -119,14 +119,16 @@ public partial class MainWindow : Window
             StatusText.Text = "WinDivert Active · Shaping live traffic";
             DriverWarningBanner.Visibility = Visibility.Collapsed;
         }
+        else if (stats.IsElevated)
+        {
+            StatusText.Text = "Firewall Pause Active (Add WinDivert for % sliders)";
+            DriverWarningBanner.Visibility = Visibility.Collapsed;
+        }
         else
         {
-            StatusText.Text = "Monitor Mode (Shaping Inactive)";
+            StatusText.Text = "Monitor Mode (Needs Admin to Pause/Shape)";
             DriverWarningBanner.Visibility = Visibility.Visible;
-            var hasDll = File.Exists(Path.Combine(AppContext.BaseDirectory, "WinDivert.dll"));
-            DriverWarningText.Text = hasDll
-                ? "WinDivert needs Administrator privileges to limit speeds."
-                : "WinDivert.dll / WinDivert64.sys missing (check Windows Defender / folder).";
+            DriverWarningText.Text = "Click 'Run as Admin' to enable Pause & speed control.";
         }
 
         SyncRows(stats.Apps);
@@ -278,6 +280,10 @@ public partial class MainWindow : Window
     {
         try
         {
+            foreach (var old in System.Diagnostics.Process.GetProcessesByName("netmixer-engine"))
+            {
+                try { old.Kill(); } catch { }
+            }
             var exe = Path.Combine(AppContext.BaseDirectory, "NetMixer.exe");
             System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
             {

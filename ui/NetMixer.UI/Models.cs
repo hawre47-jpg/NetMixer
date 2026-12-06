@@ -31,6 +31,9 @@ public sealed class StatsPayloadDto
     [JsonPropertyName("driver_active")]
     public bool DriverActive { get; set; }
 
+    [JsonPropertyName("is_elevated")]
+    public bool IsElevated { get; set; }
+
     [JsonPropertyName("apps")]
     public List<AppRuleDto> Apps { get; set; } = new();
 }

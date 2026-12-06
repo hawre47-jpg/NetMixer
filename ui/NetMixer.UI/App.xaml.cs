@@ -59,6 +59,11 @@ public partial class App : System.Windows.Application
     {
         try
         {
+            foreach (var old in Process.GetProcessesByName("netmixer-engine"))
+            {
+                try { old.Kill(); old.WaitForExit(500); } catch { }
+            }
+
             var baseDir = AppContext.BaseDirectory;
             var engineExe = Path.Combine(baseDir, "netmixer-engine.exe");
             if (!File.Exists(engineExe)) return;

@@ -1,3 +1,4 @@
+mod firewall;
 mod ipc;
 mod limiter;
 mod process_map;
@@ -41,15 +42,18 @@ fn main() {
     });
 
     // Try starting WinDivert packet shaper
+    let is_elevated = firewall::is_elevated();
     let driver_active = windivert::try_start_driver(Arc::clone(&manager), Arc::clone(&proc_map));
     if driver_active {
         eprintln!("[netmixer-engine] WinDivert packet shaper ACTIVE.");
+    } else if is_elevated {
+        eprintln!("[netmixer-engine] Elevated Firewall-Pause mode ACTIVE (WinDivert unavailable).");
     } else {
-        eprintln!("[netmixer-engine] WinDivert unavailable or not elevated; running in socket-monitor mode.");
+        eprintln!("[netmixer-engine] Not elevated; running in socket-monitor mode.");
     }
 
     #[cfg(windows)]
-    ipc::run_named_pipe_server(manager, driver_active);
+    ipc::run_named_pipe_server(manager, driver_active, is_elevated);
 
     #[cfg(not(windows))]
     loop {

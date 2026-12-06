@@ -149,6 +149,14 @@ impl BandwidthManager {
         });
     }
 
+    pub fn get_exe_path(&self, process: &str) -> String {
+        let key = process.to_ascii_lowercase();
+        self.apps
+            .get(&key)
+            .map(|a| a.exe_path.clone())
+            .unwrap_or_default()
+    }
+
     pub fn set_limit(&mut self, process: &str, percent: u8, paused: bool, now: Instant) {
         let key = process.to_ascii_lowercase();
         let clamped = percent.min(100);
