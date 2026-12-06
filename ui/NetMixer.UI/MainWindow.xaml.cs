@@ -59,8 +59,11 @@ public sealed class AppRowViewModel : INotifyPropertyChanged
             if (_paused == value) return;
             _paused = value;
             OnPropertyChanged();
-            OnPropertyChanged(nameof(PauseLabel));
+            OnPropertyChanged(nameof(PauseGlyph));
+            OnPropertyChanged(nameof(PauseText));
             OnPropertyChanged(nameof(PauseBg));
+            OnPropertyChanged(nameof(PauseBorder));
+            OnPropertyChanged(nameof(PauseFg));
             OnPropertyChanged(nameof(IsSliderEnabled));
             OnPropertyChanged(nameof(PercentLabel));
         }
@@ -77,10 +80,17 @@ public sealed class AppRowViewModel : INotifyPropertyChanged
         }
     }
 
-    public string PauseLabel => Paused ? "▶ Resume" : "⏸ Pause";
+    public string PauseGlyph => Paused ? "▶" : "❚❚";
+    public string PauseText => Paused ? "Resume" : "Pause";
     public System.Windows.Media.Brush PauseBg => Paused
-        ? new SolidColorBrush(System.Windows.Media.Color.FromRgb(220, 38, 38))
-        : new SolidColorBrush(System.Windows.Media.Color.FromRgb(55, 65, 81));
+        ? new SolidColorBrush(System.Windows.Media.Color.FromRgb(153, 27, 27))
+        : new SolidColorBrush(System.Windows.Media.Color.FromRgb(37, 40, 52));
+    public System.Windows.Media.Brush PauseBorder => Paused
+        ? new SolidColorBrush(System.Windows.Media.Color.FromRgb(239, 68, 68))
+        : new SolidColorBrush(System.Windows.Media.Color.FromRgb(58, 63, 82));
+    public System.Windows.Media.Brush PauseFg => Paused
+        ? new SolidColorBrush(System.Windows.Media.Color.FromRgb(254, 226, 226))
+        : new SolidColorBrush(System.Windows.Media.Color.FromRgb(229, 231, 235));
     public bool IsSliderEnabled => !Paused;
     public string PercentLabel => Paused ? "2 KB/s" : $"{Percent}%";
 
@@ -93,15 +103,15 @@ public partial class MainWindow : Window
 {
     private readonly IpcClient _ipc = new();
     private readonly ObservableCollection<AppRowViewModel> _rows = new();
+    private readonly ObservableCollection<AppRowViewModel> _systemRows = new();
     private readonly Dictionary<string, ImageSource?> _iconCache = new(StringComparer.OrdinalIgnoreCase);
     private readonly DispatcherTimer _pollTimer;
-    private List<AppRuleDto> _lastApps = new();
-    private bool _showSystemApps;
 
     public MainWindow()
     {
         InitializeComponent();
         AppsList.ItemsSource = _rows;
+        SystemAppsList.ItemsSource = _systemRows;
 
         _pollTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(700) };
         _pollTimer.Tick += async (_, _) => await RefreshAsync();
@@ -155,28 +165,37 @@ public partial class MainWindow : Window
         SyncRows(stats.Apps, stats.DriverActive);
     }
 
-    private bool _lastDriverActive;
-
     private void SyncRows(List<AppRuleDto> apps, bool driverActive)
     {
-        _lastApps = apps;
-        _lastDriverActive = driverActive;
-        var filtered = apps.Where(dto =>
-            _showSystemApps ||
-            dto.Paused ||
-            dto.Percent < 100 ||
-            !SystemAppFilter.IsSystemOrBackground(dto.Process, dto.ExePath)).ToList();
-
-        var visibleSet = new HashSet<string>(filtered.Select(a => a.Process), StringComparer.OrdinalIgnoreCase);
-        for (int i = _rows.Count - 1; i >= 0; i--)
+        var userApps = new List<AppRuleDto>();
+        var sysApps = new List<AppRuleDto>();
+        foreach (var dto in apps)
         {
-            if (!visibleSet.Contains(_rows[i].Process))
-                _rows.RemoveAt(i);
+            if (SystemAppFilter.IsSystemOrBackground(dto.Process, dto.ExePath))
+                sysApps.Add(dto);
+            else
+                userApps.Add(dto);
         }
 
-        foreach (var dto in filtered)
+        SyncCollection(_rows, userApps, driverActive);
+        SyncCollection(_systemRows, sysApps, driverActive);
+
+        SystemAppsHeader.Text = $"System & Background Apps ({_systemRows.Count})";
+        SystemAppsExpander.Visibility = _systemRows.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private void SyncCollection(ObservableCollection<AppRowViewModel> target, List<AppRuleDto> apps, bool driverActive)
+    {
+        var visibleSet = new HashSet<string>(apps.Select(a => a.Process), StringComparer.OrdinalIgnoreCase);
+        for (int i = target.Count - 1; i >= 0; i--)
         {
-            var existing = _rows.FirstOrDefault(r => r.Process.Equals(dto.Process, StringComparison.OrdinalIgnoreCase));
+            if (!visibleSet.Contains(target[i].Process))
+                target.RemoveAt(i);
+        }
+
+        foreach (var dto in apps)
+        {
+            var existing = target.FirstOrDefault(r => r.Process.Equals(dto.Process, StringComparison.OrdinalIgnoreCase));
             var summary = driverActive
                 ? $"{SpeedFormatter.FormatBps(dto.DlBps)} ↓ · {SpeedFormatter.FormatBps(dto.UlBps)} ↑"
                 : (dto.Paused ? "Paused · Internet blocked" : "Active · Connected");
@@ -191,7 +210,7 @@ public partial class MainWindow : Window
             }
             else
             {
-                _rows.Add(new AppRowViewModel
+                target.Add(new AppRowViewModel
                 {
                     Process = dto.Process,
                     DisplayName = Path.GetFileNameWithoutExtension(dto.Process),
@@ -295,13 +314,6 @@ public partial class MainWindow : Window
         {
             await _ipc.SetMaxBandwidthAsync(mbps);
         }
-    }
-
-    private void ShowSystemToggle_Changed(object sender, RoutedEventArgs e)
-    {
-        _showSystemApps = ShowSystemToggle.IsChecked == true;
-        ShowSystemToggle.Content = _showSystemApps ? "System: On" : "System: Off";
-        SyncRows(_lastApps, _lastDriverActive);
     }
 
     private void RunAsAdmin_Click(object sender, RoutedEventArgs e)

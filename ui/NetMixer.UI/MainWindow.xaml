@@ -130,31 +130,6 @@
                 </StackPanel>
 
                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-                    <ToggleButton x:Name="ShowSystemToggle"
-                                  Content="System: Off"
-                                  Checked="ShowSystemToggle_Changed"
-                                  Unchecked="ShowSystemToggle_Changed"
-                                  Background="#232530"
-                                  Foreground="#D1D5DB"
-                                  BorderBrush="#343746"
-                                  BorderThickness="1"
-                                  Padding="9,5"
-                                  Margin="0,0,6,0"
-                                  FontSize="11"
-                                  Cursor="Hand">
-                        <ToggleButton.Template>
-                            <ControlTemplate TargetType="ToggleButton">
-                                <Border Background="{TemplateBinding Background}"
-                                        BorderBrush="{TemplateBinding BorderBrush}"
-                                        BorderThickness="1"
-                                        CornerRadius="6"
-                                        Padding="{TemplateBinding Padding}">
-                                    <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                                </Border>
-                            </ControlTemplate>
-                        </ToggleButton.Template>
-                    </ToggleButton>
-
                     <ComboBox x:Name="MaxSpeedCombo"
                               Width="98"
                               SelectionChanged="MaxSpeedCombo_SelectionChanged"
@@ -205,82 +180,172 @@
                 </DockPanel>
             </Border>
 
-            <!-- App Sliders List -->
+            <!-- App Sliders List + Collapsible System Apps -->
             <ScrollViewer Grid.Row="3" VerticalScrollBarVisibility="Auto">
-                <ItemsControl x:Name="AppsList">
-                    <ItemsControl.ItemTemplate>
-                        <DataTemplate>
-                            <Border Background="#1F212B"
-                                    BorderBrush="#2C2F3D"
-                                    BorderThickness="1"
-                                    CornerRadius="10"
-                                    Padding="12,10"
-                                    Margin="0,0,0,8">
-                                <Grid>
-                                    <Grid.RowDefinitions>
-                                        <RowDefinition Height="Auto"/>
-                                        <RowDefinition Height="Auto"/>
-                                    </Grid.RowDefinitions>
+                <StackPanel>
+                    <ItemsControl x:Name="AppsList">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border Background="#1F212B"
+                                        BorderBrush="#2C2F3D"
+                                        BorderThickness="1"
+                                        CornerRadius="10"
+                                        Padding="12,10"
+                                        Margin="0,0,0,8">
+                                    <Grid>
+                                        <Grid.RowDefinitions>
+                                            <RowDefinition Height="Auto"/>
+                                            <RowDefinition Height="Auto"/>
+                                        </Grid.RowDefinitions>
 
-                                    <DockPanel Grid.Row="0" Margin="0,0,0,4">
-                                        <Border DockPanel.Dock="Left"
-                                                Width="32" Height="32"
-                                                CornerRadius="8"
-                                                Background="#2A2D3A"
-                                                Margin="0,0,10,0">
-                                            <Image Source="{Binding Icon}"
-                                                   Width="20" Height="20"
-                                                   RenderOptions.BitmapScalingMode="HighQuality"/>
-                                        </Border>
+                                        <DockPanel Grid.Row="0" Margin="0,0,0,4">
+                                            <Border DockPanel.Dock="Left"
+                                                    Width="32" Height="32"
+                                                    CornerRadius="8"
+                                                    Background="#2A2D3A"
+                                                    Margin="0,0,10,0">
+                                                <Image Source="{Binding Icon}"
+                                                       Width="20" Height="20"
+                                                       RenderOptions.BitmapScalingMode="HighQuality"/>
+                                            </Border>
 
-                                        <Button DockPanel.Dock="Right"
-                                                Style="{StaticResource PillButton}"
-                                                Content="{Binding PauseLabel}"
-                                                Tag="{Binding}"
-                                                Click="PauseButton_Click"
-                                                Background="{Binding PauseBg}"
-                                                Foreground="#FFFFFF"
-                                                Padding="10,5"
-                                                FontSize="11"
-                                                FontWeight="Medium"
-                                                VerticalAlignment="Center"
-                                                Cursor="Hand"/>
+                                            <Button DockPanel.Dock="Right"
+                                                    Style="{StaticResource PillButton}"
+                                                    Tag="{Binding}"
+                                                    Click="PauseButton_Click"
+                                                    Background="{Binding PauseBg}"
+                                                    BorderBrush="{Binding PauseBorder}"
+                                                    BorderThickness="1"
+                                                    Padding="12,5"
+                                                    VerticalAlignment="Center"
+                                                    Cursor="Hand"
+                                                    ToolTip="Pause or Resume internet for this app">
+                                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                    <TextBlock Text="{Binding PauseGlyph}"
+                                                               Foreground="{Binding PauseFg}"
+                                                               FontSize="10"
+                                                               FontWeight="Bold"
+                                                               Margin="0,0,5,0"
+                                                               VerticalAlignment="Center"/>
+                                                    <TextBlock Text="{Binding PauseText}"
+                                                               Foreground="{Binding PauseFg}"
+                                                               FontSize="11"
+                                                               FontWeight="SemiBold"
+                                                               VerticalAlignment="Center"/>
+                                                </StackPanel>
+                                            </Button>
 
-                                        <StackPanel VerticalAlignment="Center">
-                                            <TextBlock Text="{Binding DisplayName}"
-                                                       Foreground="#F3F4F6"
-                                                       FontSize="13.5"
-                                                       FontWeight="SemiBold"/>
-                                            <TextBlock Text="{Binding SpeedSummary}"
-                                                       Foreground="#9CA3AF"
-                                                       FontSize="11"/>
-                                        </StackPanel>
-                                    </DockPanel>
+                                            <StackPanel VerticalAlignment="Center">
+                                                <TextBlock Text="{Binding DisplayName}"
+                                                           Foreground="#F3F4F6"
+                                                           FontSize="13.5"
+                                                           FontWeight="SemiBold"/>
+                                                <TextBlock Text="{Binding SpeedSummary}"
+                                                           Foreground="#9CA3AF"
+                                                           FontSize="11"/>
+                                            </StackPanel>
+                                        </DockPanel>
 
-                                    <DockPanel Grid.Row="1" Margin="0,6,0,0" Visibility="{Binding SliderVisibility}">
-                                        <TextBlock DockPanel.Dock="Right"
-                                                   Text="{Binding PercentLabel}"
-                                                   Foreground="#38BDF8"
-                                                   FontWeight="SemiBold"
-                                                   FontSize="11"
-                                                   Width="44"
-                                                   TextAlignment="Right"
-                                                   VerticalAlignment="Center"/>
-                                        <Slider Minimum="0"
-                                                Maximum="100"
-                                                TickFrequency="5"
-                                                IsSnapToTickEnabled="True"
-                                                Value="{Binding Percent, Mode=TwoWay}"
-                                                IsEnabled="{Binding IsSliderEnabled}"
-                                                Tag="{Binding}"
-                                                ValueChanged="AppSlider_ValueChanged"
-                                                VerticalAlignment="Center"/>
-                                    </DockPanel>
-                                </Grid>
-                            </Border>
-                        </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                </ItemsControl>
+                                        <DockPanel Grid.Row="1" Margin="0,6,0,0" Visibility="{Binding SliderVisibility}">
+                                            <TextBlock DockPanel.Dock="Right"
+                                                       Text="{Binding PercentLabel}"
+                                                       Foreground="#38BDF8"
+                                                       FontWeight="SemiBold"
+                                                       FontSize="11"
+                                                       Width="44"
+                                                       TextAlignment="Right"
+                                                       VerticalAlignment="Center"/>
+                                            <Slider Minimum="0"
+                                                    Maximum="100"
+                                                    TickFrequency="5"
+                                                    IsSnapToTickEnabled="True"
+                                                    Value="{Binding Percent, Mode=TwoWay}"
+                                                    IsEnabled="{Binding IsSliderEnabled}"
+                                                    Tag="{Binding}"
+                                                    ValueChanged="AppSlider_ValueChanged"
+                                                    VerticalAlignment="Center"/>
+                                        </DockPanel>
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+
+                    <!-- Collapsible System & Background Apps Section -->
+                    <Expander x:Name="SystemAppsExpander"
+                              IsExpanded="False"
+                              Margin="0,4,0,0"
+                              Foreground="#9CA3AF"
+                              FontSize="11.5"
+                              Visibility="Collapsed">
+                        <Expander.Header>
+                            <TextBlock x:Name="SystemAppsHeader"
+                                       Text="System &amp; Background Apps (0)"
+                                       Foreground="#9CA3AF"
+                                       FontSize="11.5"
+                                       FontWeight="Medium"/>
+                        </Expander.Header>
+                        <ItemsControl x:Name="SystemAppsList" Margin="0,6,0,0">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Background="#1A1C24"
+                                            BorderBrush="#272A36"
+                                            BorderThickness="1"
+                                            CornerRadius="8"
+                                            Padding="10,8"
+                                            Margin="0,0,0,6">
+                                        <DockPanel>
+                                            <Border DockPanel.Dock="Left"
+                                                    Width="26" Height="26"
+                                                    CornerRadius="6"
+                                                    Background="#252834"
+                                                    Margin="0,0,8,0">
+                                                <Image Source="{Binding Icon}"
+                                                       Width="16" Height="16"
+                                                       RenderOptions.BitmapScalingMode="HighQuality"/>
+                                            </Border>
+
+                                            <Button DockPanel.Dock="Right"
+                                                    Style="{StaticResource PillButton}"
+                                                    Tag="{Binding}"
+                                                    Click="PauseButton_Click"
+                                                    Background="{Binding PauseBg}"
+                                                    BorderBrush="{Binding PauseBorder}"
+                                                    BorderThickness="1"
+                                                    Padding="10,4"
+                                                    VerticalAlignment="Center"
+                                                    Cursor="Hand">
+                                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                    <TextBlock Text="{Binding PauseGlyph}"
+                                                               Foreground="{Binding PauseFg}"
+                                                               FontSize="9"
+                                                               FontWeight="Bold"
+                                                               Margin="0,0,4,0"
+                                                               VerticalAlignment="Center"/>
+                                                    <TextBlock Text="{Binding PauseText}"
+                                                               Foreground="{Binding PauseFg}"
+                                                               FontSize="10.5"
+                                                               FontWeight="SemiBold"
+                                                               VerticalAlignment="Center"/>
+                                                </StackPanel>
+                                            </Button>
+
+                                            <StackPanel VerticalAlignment="Center">
+                                                <TextBlock Text="{Binding DisplayName}"
+                                                           Foreground="#D1D5DB"
+                                                           FontSize="12.5"
+                                                           FontWeight="Medium"/>
+                                                <TextBlock Text="{Binding SpeedSummary}"
+                                                           Foreground="#6B7280"
+                                                           FontSize="10.5"/>
+                                            </StackPanel>
+                                        </DockPanel>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </Expander>
+                </StackPanel>
             </ScrollViewer>
 
             <!-- Footer -->
