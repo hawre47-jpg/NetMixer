@@ -39,10 +39,11 @@ impl ProcessMap {
     pub fn refresh(&mut self) {
         use windows_sys::Win32::Foundation::NO_ERROR;
         use windows_sys::Win32::NetworkManagement::IpHelper::{
-            GetExtendedTcpTable, GetExtendedUdpTable, MIB_TCPTABLE_OWNER_PID,
-            MIB_UDPTABLE_OWNER_PID, TCP_TABLE_OWNER_PID_ALL, UDP_TABLE_OWNER_PID,
+            GetExtendedTcpTable, GetExtendedUdpTable, MIB_TCP6TABLE_OWNER_PID,
+            MIB_TCPTABLE_OWNER_PID, MIB_UDP6TABLE_OWNER_PID, MIB_UDPTABLE_OWNER_PID,
+            TCP_TABLE_OWNER_PID_ALL, UDP_TABLE_OWNER_PID,
         };
-        use windows_sys::Win32::Networking::WinSock::AF_INET;
+        use windows_sys::Win32::Networking::WinSock::{AF_INET, AF_INET6};
 
         let mut next: HashMap<SocketKey, ProcessInfo> = HashMap::new();
         let mut pid_cache: HashMap<u32, (String, String)> = HashMap::new();
@@ -127,6 +128,114 @@ impl ProcessMap {
             };
             if res == NO_ERROR {
                 let table = unsafe { &*(buf.as_ptr() as *const MIB_UDPTABLE_OWNER_PID) };
+                let count = table.dwNumEntries as usize;
+                let rows = unsafe { std::slice::from_raw_parts(table.table.as_ptr(), count) };
+                for row in rows {
+                    let port = u16::from_be(row.dwLocalPort as u16);
+                    if port == 0 || row.dwOwningPid == 0 {
+                        continue;
+                    }
+                    let (name, exe_path) = pid_cache
+                        .entry(row.dwOwningPid)
+                        .or_insert_with(|| query_process_name(row.dwOwningPid))
+                        .clone();
+                    if !name.is_empty() {
+                        next.insert(
+                            SocketKey {
+                                proto: 17,
+                                local_port: port,
+                            },
+                            ProcessInfo {
+                                pid: row.dwOwningPid,
+                                name,
+                                exe_path,
+                            },
+                        );
+                    }
+                }
+            }
+        }
+
+        // 3. IPv6 TCP table
+        let mut tcp6_size: u32 = 0;
+        unsafe {
+            GetExtendedTcpTable(
+                std::ptr::null_mut(),
+                &mut tcp6_size,
+                0,
+                AF_INET6 as u32,
+                TCP_TABLE_OWNER_PID_ALL,
+                0,
+            );
+        }
+        if tcp6_size > 0 {
+            let mut buf = vec![0u8; tcp6_size as usize];
+            let res = unsafe {
+                GetExtendedTcpTable(
+                    buf.as_mut_ptr() as *mut _,
+                    &mut tcp6_size,
+                    0,
+                    AF_INET6 as u32,
+                    TCP_TABLE_OWNER_PID_ALL,
+                    0,
+                )
+            };
+            if res == NO_ERROR {
+                let table = unsafe { &*(buf.as_ptr() as *const MIB_TCP6TABLE_OWNER_PID) };
+                let count = table.dwNumEntries as usize;
+                let rows = unsafe { std::slice::from_raw_parts(table.table.as_ptr(), count) };
+                for row in rows {
+                    let port = u16::from_be(row.dwLocalPort as u16);
+                    if port == 0 || row.dwOwningPid == 0 {
+                        continue;
+                    }
+                    let (name, exe_path) = pid_cache
+                        .entry(row.dwOwningPid)
+                        .or_insert_with(|| query_process_name(row.dwOwningPid))
+                        .clone();
+                    if !name.is_empty() {
+                        next.insert(
+                            SocketKey {
+                                proto: 6,
+                                local_port: port,
+                            },
+                            ProcessInfo {
+                                pid: row.dwOwningPid,
+                                name,
+                                exe_path,
+                            },
+                        );
+                    }
+                }
+            }
+        }
+
+        // 4. IPv6 UDP table
+        let mut udp6_size: u32 = 0;
+        unsafe {
+            GetExtendedUdpTable(
+                std::ptr::null_mut(),
+                &mut udp6_size,
+                0,
+                AF_INET6 as u32,
+                UDP_TABLE_OWNER_PID,
+                0,
+            );
+        }
+        if udp6_size > 0 {
+            let mut buf = vec![0u8; udp6_size as usize];
+            let res = unsafe {
+                GetExtendedUdpTable(
+                    buf.as_mut_ptr() as *mut _,
+                    &mut udp6_size,
+                    0,
+                    AF_INET6 as u32,
+                    UDP_TABLE_OWNER_PID,
+                    0,
+                )
+            };
+            if res == NO_ERROR {
+                let table = unsafe { &*(buf.as_ptr() as *const MIB_UDP6TABLE_OWNER_PID) };
                 let count = table.dwNumEntries as usize;
                 let rows = unsafe { std::slice::from_raw_parts(table.table.as_ptr(), count) };
                 for row in rows {

@@ -71,7 +71,8 @@ public static class SystemAppFilter
         "securityhealthservice.exe", "searchindexer.exe", "wuauclt.exe",
         "postgres.exe", "pg_ctl.exe", "mysqld.exe", "mongod.exe", "redis-server.exe",
         "python.exe", "pythonw.exe", "node.exe", "language_server.exe", "codex.exe",
-        "magnitude-service.exe", "magnitude-inference.exe", "netmixer-engine.exe"
+        "magnitude-service.exe", "magnitude-inference.exe", "netmixer-engine.exe",
+        "gamingservices.exe", "gamingservicesnet.exe", "vctip.exe"
     };
 
     private static readonly string[] BackgroundSuffixes =
