@@ -13,6 +13,12 @@ fn main() {
     let manager = Arc::new(Mutex::new(BandwidthManager::new(DEFAULT_MAX_BPS)));
     let proc_map = Arc::new(Mutex::new(ProcessMap::default()));
 
+    // Load persisted user rules from %APPDATA%\NetMixer\rules.json
+    {
+        let mut mgr = manager.lock().unwrap();
+        mgr.load_from_path(&limiter::default_config_path(), Instant::now());
+    }
+
     // Initial socket table scan
     {
         let mut map = proc_map.lock().unwrap();

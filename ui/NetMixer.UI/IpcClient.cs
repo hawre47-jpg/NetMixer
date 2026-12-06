@@ -33,6 +33,9 @@ public sealed class IpcClient
     public Task<bool> SetMaxBandwidthAsync(int mbps, CancellationToken ct = default)
         => SendOkAsync("set_max_bandwidth", new { mbps = Math.Max(0, mbps) }, ct);
 
+    public Task<bool> CleanupAsync(CancellationToken ct = default)
+        => SendOkAsync("cleanup", null, ct);
+
     private async Task<bool> SendOkAsync(string method, object? @params, CancellationToken ct)
     {
         var json = await SendAsync(method, @params, ct);

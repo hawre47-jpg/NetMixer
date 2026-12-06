@@ -1,10 +1,51 @@
+use std::collections::HashSet;
 use std::process::Command;
+use std::sync::Mutex;
 
 #[cfg(windows)]
 use std::os::windows::process::CommandExt;
 
 #[cfg(windows)]
 const CREATE_NO_WINDOW: u32 = 0x08000000;
+
+static BLOCKED_RULES: Mutex<Option<HashSet<String>>> = Mutex::new(None);
+
+fn track_rule(rule: &str, add: bool) {
+    if let Ok(mut guard) = BLOCKED_RULES.lock() {
+        let set = guard.get_or_insert_with(HashSet::new);
+        if add {
+            set.insert(rule.to_string());
+        } else {
+            set.remove(rule);
+        }
+    }
+}
+
+/// Removes every NetMixer_Pause_* firewall rule created during this session.
+pub fn cleanup_all_rules() {
+    let rules: Vec<String> = if let Ok(mut guard) = BLOCKED_RULES.lock() {
+        guard
+            .as_mut()
+            .map(|s| s.drain().collect())
+            .unwrap_or_default()
+    } else {
+        Vec::new()
+    };
+
+    #[cfg(windows)]
+    {
+        for r in rules {
+            let _ = Command::new("netsh")
+                .args(["advfirewall", "firewall", "delete", "rule", &format!("name={r}")])
+                .creation_flags(CREATE_NO_WINDOW)
+                .output();
+        }
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = rules;
+    }
+}
 
 /// Checks if the current process is running with Administrator privileges.
 pub fn is_elevated() -> bool {
@@ -41,6 +82,7 @@ pub fn set_app_blocked(process: &str, exe_path: &str, blocked: bool) -> bool {
                 .args(["advfirewall", "firewall", "delete", "rule", &format!("name={r}")])
                 .creation_flags(CREATE_NO_WINDOW)
                 .output();
+            track_rule(r, false);
         }
 
         if !blocked {
@@ -67,7 +109,9 @@ pub fn set_app_blocked(process: &str, exe_path: &str, blocked: bool) -> bool {
                 ])
                 .creation_flags(CREATE_NO_WINDOW)
                 .output();
-            if !res.map(|o| o.status.success()).unwrap_or(false) {
+            if res.map(|o| o.status.success()).unwrap_or(false) {
+                track_rule(r, true);
+            } else {
                 ok_all = false;
             }
         }

@@ -81,6 +81,7 @@ pub fn dispatch_request(
                 let exe_path = {
                     let mut mgr = manager.lock().unwrap();
                     mgr.set_limit(&p.process, p.percent, p.paused, now);
+                    mgr.save_to_path(&crate::limiter::default_config_path());
                     mgr.get_exe_path(&p.process)
                 };
                 if !driver_active && is_elevated {
@@ -105,6 +106,7 @@ pub fn dispatch_request(
             Ok(p) => {
                 let mut mgr = manager.lock().unwrap();
                 mgr.set_max_mbps(p.mbps, now);
+                mgr.save_to_path(&crate::limiter::default_config_path());
                 IpcResponse {
                     id: req.id,
                     ok: true,
@@ -119,6 +121,15 @@ pub fn dispatch_request(
                 error: Some(format!("invalid params: {e}")),
             },
         },
+        "cleanup" => {
+            firewall::cleanup_all_rules();
+            IpcResponse {
+                id: req.id,
+                ok: true,
+                result: Some(serde_json::json!({ "cleaned": true })),
+                error: None,
+            }
+        }
         other => IpcResponse {
             id: req.id,
             ok: false,

@@ -1,5 +1,6 @@
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
+use std::path::{Path, PathBuf};
 use std::time::Instant;
 
 /// Keep-alive floor in bytes/sec when Smart Pause is enabled (2 KB/s).
@@ -267,6 +268,55 @@ impl BandwidthManager {
     }
 }
 
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct SavedRule {
+    pub process: String,
+    pub percent: u8,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+pub struct PersistedConfig {
+    pub max_mbps: u64, // 0 = Auto
+    pub rules: Vec<SavedRule>,
+}
+
+pub fn default_config_path() -> PathBuf {
+    let base = std::env::var("APPDATA").unwrap_or_else(|_| ".".to_string());
+    PathBuf::from(base).join("NetMixer").join("rules.json")
+}
+
+impl BandwidthManager {
+    pub fn save_to_path(&self, path: &Path) {
+        if let Some(parent) = path.parent() {
+            let _ = std::fs::create_dir_all(parent);
+        }
+        let cfg = PersistedConfig {
+            max_mbps: if self.auto_max { 0 } else { self.max_bps / 125_000 },
+            rules: self
+                .apps
+                .iter()
+                .filter(|(_, v)| v.percent < 100)
+                .map(|(k, v)| SavedRule {
+                    process: k.clone(),
+                    percent: v.percent,
+                })
+                .collect(),
+        };
+        if let Ok(json) = serde_json::to_string_pretty(&cfg) {
+            let _ = std::fs::write(path, json);
+        }
+    }
+
+    pub fn load_from_path(&mut self, path: &Path, now: Instant) {
+        let Ok(content) = std::fs::read_to_string(path) else { return };
+        let Ok(cfg) = serde_json::from_str::<PersistedConfig>(&content) else { return };
+        self.set_max_mbps(cfg.max_mbps, now);
+        for rule in cfg.rules {
+            self.set_limit(&rule.process, rule.percent, false, now);
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -324,5 +374,27 @@ mod tests {
 
         mgr.set_max_mbps(0, t0 + Duration::from_secs(1));
         assert!(mgr.is_auto_max());
+    }
+
+    #[test]
+    fn persists_and_reloads_rules() {
+        let t0 = Instant::now();
+        let path = std::env::temp_dir().join("netmixer_test_rules.json");
+        let _ = std::fs::remove_file(&path);
+
+        let mut mgr = BandwidthManager::new(DEFAULT_MAX_BPS);
+        mgr.set_max_mbps(50, t0);
+        mgr.set_limit("steam.exe", 15, true, t0);
+        mgr.save_to_path(&path);
+
+        let mut mgr2 = BandwidthManager::new(DEFAULT_MAX_BPS);
+        mgr2.load_from_path(&path, t0);
+        assert!(!mgr2.is_auto_max());
+        assert_eq!(mgr2.max_bps(), 50 * 125_000);
+        let snap = mgr2.snapshot(t0);
+        let steam = snap.iter().find(|a| a.process == "steam.exe").unwrap();
+        assert_eq!(steam.percent, 15);
+        assert!(!steam.paused); // Safe reset on startup
+        let _ = std::fs::remove_file(&path);
     }
 }

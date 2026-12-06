@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Drawing;
 using System.IO;
 using System.Windows;
+using Microsoft.Win32;
 using Forms = System.Windows.Forms;
 
 namespace NetMixer.UI;
@@ -34,8 +35,17 @@ public partial class App : System.Windows.Application
 
         var menu = new Forms.ContextMenuStrip();
         menu.Items.Add("Open NetMixer", null, (_, _) => ToggleFlyout(forceShow: true));
+
+        var startupItem = new Forms.ToolStripMenuItem("Start with Windows")
+        {
+            Checked = IsStartupEnabled(),
+            CheckOnClick = true
+        };
+        startupItem.Click += (_, _) => SetStartupEnabled(startupItem.Checked);
+        menu.Items.Add(startupItem);
+
         menu.Items.Add(new Forms.ToolStripSeparator());
-        menu.Items.Add("Exit", null, (_, _) => ShutdownApp());
+        menu.Items.Add("Exit", null, async (_, _) => await ShutdownAppAsync());
         _trayIcon.ContextMenuStrip = menu;
 
         // Show flyout on first launch so user immediately sees it
@@ -82,8 +92,48 @@ public partial class App : System.Windows.Application
         }
     }
 
-    private void ShutdownApp()
+    private const string RunKeyPath = @"Software\Microsoft\Windows\CurrentVersion\Run";
+    private const string RunValueName = "NetMixer";
+
+    private static bool IsStartupEnabled()
     {
+        try
+        {
+            using var key = Registry.CurrentUser.OpenSubKey(RunKeyPath, writable: false);
+            return key?.GetValue(RunValueName) is string s && !string.IsNullOrWhiteSpace(s);
+        }
+        catch { return false; }
+    }
+
+    private static void SetStartupEnabled(bool enable)
+    {
+        try
+        {
+            using var key = Registry.CurrentUser.OpenSubKey(RunKeyPath, writable: true);
+            if (key is null) return;
+            if (enable)
+            {
+                var exe = Environment.ProcessPath;
+                if (!string.IsNullOrWhiteSpace(exe))
+                    key.SetValue(RunValueName, $"\"{exe}\"");
+            }
+            else
+            {
+                key.DeleteValue(RunValueName, throwOnMissingValue: false);
+            }
+        }
+        catch { }
+    }
+
+    private async Task ShutdownAppAsync()
+    {
+        try
+        {
+            var ipc = new IpcClient();
+            await ipc.CleanupAsync();
+        }
+        catch { }
+
         if (_trayIcon is not null)
         {
             _trayIcon.Visible = false;
