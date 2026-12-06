@@ -137,7 +137,7 @@ public partial class MainWindow : Window
                 {
                     Process = dto.Process,
                     DisplayName = Path.GetFileNameWithoutExtension(dto.Process),
-                    Icon = ExtractIcon(dto.ExePath),
+                    Icon = ExtractIcon(dto.ExePath) ?? CreateFallbackIcon(dto.Process),
                     Percent = dto.Percent,
                     Paused = dto.Paused,
                     SpeedSummary = summary
@@ -149,9 +149,46 @@ public partial class MainWindow : Window
     private void EnsureDemoRowsIfEmpty()
     {
         if (_rows.Count > 0) return;
-        _rows.Add(new AppRowViewModel { Process = "chrome.exe", DisplayName = "Google Chrome", Percent = 100, SpeedSummary = "8.40 MB/s ↓ · 0.12 MB/s ↑" });
-        _rows.Add(new AppRowViewModel { Process = "steam.exe", DisplayName = "Steam", Percent = 10, SpeedSummary = "1.20 MB/s ↓ · 42.0 KB/s ↑" });
-        _rows.Add(new AppRowViewModel { Process = "discord.exe", DisplayName = "Discord", Percent = 100, SpeedSummary = "180.0 KB/s ↓ · 95.0 KB/s ↑" });
+        _rows.Add(new AppRowViewModel { Process = "chrome.exe", DisplayName = "Google Chrome", Icon = CreateFallbackIcon("chrome.exe"), Percent = 100, SpeedSummary = "8.40 MB/s ↓ · 0.12 MB/s ↑" });
+        _rows.Add(new AppRowViewModel { Process = "steam.exe", DisplayName = "Steam", Icon = CreateFallbackIcon("steam.exe"), Percent = 10, SpeedSummary = "1.20 MB/s ↓ · 42.0 KB/s ↑" });
+        _rows.Add(new AppRowViewModel { Process = "discord.exe", DisplayName = "Discord", Icon = CreateFallbackIcon("discord.exe"), Percent = 100, SpeedSummary = "180.0 KB/s ↓ · 95.0 KB/s ↑" });
+    }
+
+    private ImageSource CreateFallbackIcon(string processName)
+    {
+        if (_iconCache.TryGetValue(processName, out var cached) && cached is not null)
+            return cached;
+
+        var hash = Math.Abs(processName.ToLowerInvariant().GetHashCode());
+        var palette = new[]
+        {
+            System.Drawing.Color.FromArgb(66, 133, 244),
+            System.Drawing.Color.FromArgb(88, 101, 242),
+            System.Drawing.Color.FromArgb(16, 185, 129),
+            System.Drawing.Color.FromArgb(245, 158, 11),
+            System.Drawing.Color.FromArgb(236, 72, 153)
+        };
+        var bgColor = palette[hash % palette.Length];
+        var letter = string.IsNullOrWhiteSpace(processName) ? "?" : char.ToUpperInvariant(processName[0]).ToString();
+
+        using var bmp = new Bitmap(32, 32);
+        using var g = Graphics.FromImage(bmp);
+        g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+        g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.AntiAliasGridFit;
+        using var bgBrush = new SolidBrush(bgColor);
+        g.FillEllipse(bgBrush, 1, 1, 30, 30);
+        using var font = new Font("Segoe UI", 14, System.Drawing.FontStyle.Bold, GraphicsUnit.Pixel);
+        using var fgBrush = new SolidBrush(System.Drawing.Color.White);
+        var sf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center };
+        g.DrawString(letter, font, fgBrush, new RectangleF(0, 0, 32, 32), sf);
+
+        var src = Imaging.CreateBitmapSourceFromHIcon(
+            bmp.GetHicon(),
+            Int32Rect.Empty,
+            BitmapSizeOptions.FromEmptyOptions());
+        src.Freeze();
+        _iconCache[processName] = src;
+        return src;
     }
 
     private ImageSource? ExtractIcon(string exePath)
