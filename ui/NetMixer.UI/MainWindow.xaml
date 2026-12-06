@@ -140,7 +140,7 @@
                                         </StackPanel>
                                     </DockPanel>
 
-                                    <DockPanel Grid.Row="1">
+                                    <DockPanel Grid.Row="1" Visibility="{Binding SliderVisibility}">
                                         <TextBlock DockPanel.Dock="Right"
                                                    Text="{Binding PercentLabel}"
                                                    Foreground="#D1D5DB"
@@ -167,7 +167,7 @@
 
             <!-- Footer -->
             <TextBlock Grid.Row="4"
-                       Text="Volume Mixer for your Internet · Smart Pause keeps downloads alive (2 KB/s)"
+                       Text="NetMixer · Instant Per-App Internet Switch (Windows 10/11)"
                        Foreground="#6B7280"
                        FontSize="10"
                        HorizontalAlignment="Center"

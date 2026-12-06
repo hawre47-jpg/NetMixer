@@ -7,9 +7,11 @@
 [![Engine: Rust + WinDivert](https://img.shields.io/badge/Engine-Rust%20%2B%20WinDivert-orange.svg)](#architecture)
 [![UI: .NET 8 WPF](https://img.shields.io/badge/UI-.NET%208%20WPF-512BD4.svg)](#architecture)
 
-> Ever had an app downloading a massive update with **no pause button** — forcing you to choose between **100% bandwidth saturation** or **cancelling the whole download**?
+> **Volume Mixer, but for your Internet.**
 >
-> **NetMixer** puts a familiar **Volume Mixer flyout** in your Windows System Tray: drag any app's slider from `100%` down to `10%`, or hit **Smart Pause** to freeze it at a `2 KB/s` keep-alive floor without breaking the connection.
+> **NetMixer** puts a clean **Volume Mixer flyout** in your Windows 10/11 System Tray: see every app using your network, **Pause/Resume** any app's internet in 1 click (powered natively by Windows Firewall — **zero external drivers required**), and hide noisy OS background services with a single toggle.
+>
+> *(Power Users: Drop `WinDivert.dll` + `WinDivert64.sys` beside `netmixer-engine.exe` to automatically unlock live `0%–100%` bandwidth sliders and `2 KB/s` Token Bucket shaping.)*
 
 ---
 

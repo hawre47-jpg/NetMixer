@@ -16,12 +16,27 @@ public sealed class AppRowViewModel : INotifyPropertyChanged
 {
     private int _percent = 100;
     private bool _paused;
-    private string _speedSummary = "0 B/s ↓ · 0 B/s ↑";
+    private bool _showSlider;
+    private string _speedSummary = "Active · Connected";
 
     public string Process { get; init; } = string.Empty;
     public string DisplayName { get; init; } = string.Empty;
     public ImageSource? Icon { get; init; }
     public bool SuppressEvents { get; set; }
+
+    public bool ShowSlider
+    {
+        get => _showSlider;
+        set
+        {
+            if (_showSlider == value) return;
+            _showSlider = value;
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(SliderVisibility));
+        }
+    }
+
+    public Visibility SliderVisibility => ShowSlider ? Visibility.Visible : Visibility.Collapsed;
 
     public int Percent
     {
@@ -121,22 +136,25 @@ public partial class MainWindow : Window
         }
         else if (stats.IsElevated)
         {
-            StatusText.Text = "Firewall Pause Active (Add WinDivert for % sliders)";
+            StatusText.Text = "Active · Instant App Internet Control";
             DriverWarningBanner.Visibility = Visibility.Collapsed;
         }
         else
         {
-            StatusText.Text = "Monitor Mode (Needs Admin to Pause/Shape)";
+            StatusText.Text = "Monitor Mode (Needs Admin to Pause)";
             DriverWarningBanner.Visibility = Visibility.Visible;
-            DriverWarningText.Text = "Click 'Run as Admin' to enable Pause & speed control.";
+            DriverWarningText.Text = "Click 'Run as Admin' to enable instant app Pause.";
         }
 
-        SyncRows(stats.Apps);
+        SyncRows(stats.Apps, stats.DriverActive);
     }
 
-    private void SyncRows(List<AppRuleDto> apps)
+    private bool _lastDriverActive;
+
+    private void SyncRows(List<AppRuleDto> apps, bool driverActive)
     {
         _lastApps = apps;
+        _lastDriverActive = driverActive;
         var filtered = apps.Where(dto =>
             _showSystemApps ||
             dto.Paused ||
@@ -153,10 +171,13 @@ public partial class MainWindow : Window
         foreach (var dto in filtered)
         {
             var existing = _rows.FirstOrDefault(r => r.Process.Equals(dto.Process, StringComparison.OrdinalIgnoreCase));
-            var summary = $"{SpeedFormatter.FormatBps(dto.DlBps)} ↓ · {SpeedFormatter.FormatBps(dto.UlBps)} ↑";
+            var summary = driverActive
+                ? $"{SpeedFormatter.FormatBps(dto.DlBps)} ↓ · {SpeedFormatter.FormatBps(dto.UlBps)} ↑"
+                : (dto.Paused ? "Paused · Internet blocked" : "Active · Connected");
             if (existing is not null)
             {
                 existing.SuppressEvents = true;
+                existing.ShowSlider = driverActive;
                 existing.Percent = dto.Percent;
                 existing.Paused = dto.Paused;
                 existing.SpeedSummary = summary;
@@ -169,6 +190,7 @@ public partial class MainWindow : Window
                     Process = dto.Process,
                     DisplayName = Path.GetFileNameWithoutExtension(dto.Process),
                     Icon = ExtractIcon(dto.ExePath) ?? CreateFallbackIcon(dto.Process),
+                    ShowSlider = driverActive,
                     Percent = dto.Percent,
                     Paused = dto.Paused,
                     SpeedSummary = summary
@@ -273,7 +295,7 @@ public partial class MainWindow : Window
     {
         _showSystemApps = ShowSystemToggle.IsChecked == true;
         ShowSystemToggle.Content = _showSystemApps ? "System: On" : "System: Off";
-        SyncRows(_lastApps);
+        SyncRows(_lastApps, _lastDriverActive);
     }
 
     private void RunAsAdmin_Click(object sender, RoutedEventArgs e)
