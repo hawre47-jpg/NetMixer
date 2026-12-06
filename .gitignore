@@ -1,0 +1,17 @@
+# Rust
+engine/target/
+**/*.rs.bk
+
+# .NET / Visual Studio
+ui/**/bin/
+ui/**/obj/
+.vs/
+*.user
+
+# Release bundles
+dist/
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+.gemini/

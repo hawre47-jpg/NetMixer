@@ -1,0 +1,133 @@
+<Window x:Class="NetMixer.UI.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="NetMixer"
+        Width="390"
+        Height="500"
+        WindowStyle="None"
+        AllowsTransparency="True"
+        Background="Transparent"
+        Topmost="True"
+        ShowInTaskbar="False"
+        ResizeMode="NoResize"
+        Deactivated="Window_Deactivated">
+    <Border Background="#F21C1C22"
+            BorderBrush="#3A3A46"
+            BorderThickness="1"
+            CornerRadius="12"
+            Padding="16">
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+
+            <!-- Header -->
+            <DockPanel Grid.Row="0" Margin="0,0,0,12">
+                <StackPanel DockPanel.Dock="Left">
+                    <TextBlock Text="NetMixer"
+                               Foreground="#FFFFFF"
+                               FontSize="17"
+                               FontWeight="SemiBold"/>
+                    <TextBlock x:Name="StatusText"
+                               Text="Connecting to engine..."
+                               Foreground="#9CA3AF"
+                               FontSize="11"/>
+                </StackPanel>
+
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                    <TextBlock Text="Max:" Foreground="#9CA3AF" FontSize="11" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                    <ComboBox x:Name="MaxSpeedCombo"
+                              Width="92"
+                              SelectionChanged="MaxSpeedCombo_SelectionChanged"
+                              Background="#2A2A34"
+                              Foreground="#111111"
+                              FontSize="11">
+                        <ComboBoxItem Content="50 Mbps" Tag="50"/>
+                        <ComboBoxItem Content="100 Mbps" Tag="100" IsSelected="True"/>
+                        <ComboBoxItem Content="300 Mbps" Tag="300"/>
+                        <ComboBoxItem Content="1000 Mbps" Tag="1000"/>
+                    </ComboBox>
+                </StackPanel>
+            </DockPanel>
+
+            <Separator Grid.Row="1" Background="#2F2F3B" Margin="0,0,0,10"/>
+
+            <!-- App Sliders List -->
+            <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto">
+                <ItemsControl x:Name="AppsList">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Border Background="#26262F"
+                                    CornerRadius="8"
+                                    Padding="10"
+                                    Margin="0,0,0,8">
+                                <Grid>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto"/>
+                                        <RowDefinition Height="Auto"/>
+                                    </Grid.RowDefinitions>
+
+                                    <DockPanel Grid.Row="0" Margin="0,0,0,6">
+                                        <Image Source="{Binding Icon}"
+                                               Width="20" Height="20"
+                                               DockPanel.Dock="Left"
+                                               Margin="0,0,8,0"/>
+                                        <Button DockPanel.Dock="Right"
+                                                Content="{Binding PauseLabel}"
+                                                Tag="{Binding}"
+                                                Click="PauseButton_Click"
+                                                Background="{Binding PauseBg}"
+                                                Foreground="#FFFFFF"
+                                                BorderThickness="0"
+                                                Padding="8,3"
+                                                FontSize="11"
+                                                Cursor="Hand"/>
+                                        <StackPanel>
+                                            <TextBlock Text="{Binding DisplayName}"
+                                                       Foreground="#F3F4F6"
+                                                       FontSize="13"
+                                                       FontWeight="Medium"/>
+                                            <TextBlock Text="{Binding SpeedSummary}"
+                                                       Foreground="#9CA3AF"
+                                                       FontSize="11"/>
+                                        </StackPanel>
+                                    </DockPanel>
+
+                                    <DockPanel Grid.Row="1">
+                                        <TextBlock DockPanel.Dock="Right"
+                                                   Text="{Binding PercentLabel}"
+                                                   Foreground="#D1D5DB"
+                                                   FontSize="11"
+                                                   Width="40"
+                                                   TextAlignment="Right"
+                                                   VerticalAlignment="Center"/>
+                                        <Slider Minimum="0"
+                                                Maximum="100"
+                                                TickFrequency="5"
+                                                IsSnapToTickEnabled="True"
+                                                Value="{Binding Percent, Mode=TwoWay}"
+                                                IsEnabled="{Binding IsSliderEnabled}"
+                                                Tag="{Binding}"
+                                                ValueChanged="AppSlider_ValueChanged"
+                                                VerticalAlignment="Center"/>
+                                    </DockPanel>
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+
+            <!-- Footer -->
+            <TextBlock Grid.Row="3"
+                       Text="Volume Mixer for your Internet · Smart Pause keeps downloads alive (2 KB/s)"
+                       Foreground="#6B7280"
+                       FontSize="10"
+                       HorizontalAlignment="Center"
+                       Margin="0,8,0,0"/>
+        </Grid>
+    </Border>
+</Window>
