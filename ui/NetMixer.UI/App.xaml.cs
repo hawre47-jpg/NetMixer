@@ -22,7 +22,7 @@ public partial class App : System.Windows.Application
         _trayIcon = new Forms.NotifyIcon
         {
             Text = "NetMixer — Per-App Bandwidth Mixer",
-            Icon = CreateMixerIcon(),
+            Icon = LoadAppIcon() ?? CreateMixerIcon(),
             Visible = true
         };
 
@@ -96,6 +96,16 @@ public partial class App : System.Windows.Application
         }
         catch { }
         Shutdown();
+    }
+
+    private static Icon? LoadAppIcon()
+    {
+        try
+        {
+            var exe = Environment.ProcessPath;
+            return !string.IsNullOrEmpty(exe) ? Icon.ExtractAssociatedIcon(exe) : null;
+        }
+        catch { return null; }
     }
 
     private static Icon CreateMixerIcon()

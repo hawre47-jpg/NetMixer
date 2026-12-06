@@ -9,5 +9,6 @@
     <AssemblyName>NetMixer</AssemblyName>
     <RootNamespace>NetMixer.UI</RootNamespace>
     <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>Assets\NetMixer.ico</ApplicationIcon>
   </PropertyGroup>
 </Project>
