@@ -171,7 +171,9 @@ public partial class MainWindow : Window
         var sysApps = new List<AppRuleDto>();
         foreach (var dto in apps)
         {
-            if (SystemAppFilter.IsSystemOrBackground(dto.Process, dto.ExePath))
+            var isActiveTransfer = dto.DlBps >= 50_000 || dto.UlBps >= 50_000;
+            var isControlled = dto.Paused || dto.Percent < 100;
+            if (!isActiveTransfer && !isControlled && SystemAppFilter.IsSystemOrBackground(dto.Process, dto.ExePath))
                 sysApps.Add(dto);
             else
                 userApps.Add(dto);
