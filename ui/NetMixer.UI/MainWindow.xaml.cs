@@ -108,13 +108,26 @@ public partial class MainWindow : Window
         if (stats is null)
         {
             StatusText.Text = "Engine offline · Demo preview";
+            DriverWarningBanner.Visibility = Visibility.Visible;
+            DriverWarningText.Text = "Engine offline. Start netmixer-engine.exe as Admin with WinDivert.";
             EnsureDemoRowsIfEmpty();
             return;
         }
 
-        StatusText.Text = stats.DriverActive
-            ? "WinDivert Active · Shaping live traffic"
-            : "Monitor Mode · Run as Admin + WinDivert.dll to shape";
+        if (stats.DriverActive)
+        {
+            StatusText.Text = "WinDivert Active · Shaping live traffic";
+            DriverWarningBanner.Visibility = Visibility.Collapsed;
+        }
+        else
+        {
+            StatusText.Text = "Monitor Mode (Shaping Inactive)";
+            DriverWarningBanner.Visibility = Visibility.Visible;
+            var hasDll = File.Exists(Path.Combine(AppContext.BaseDirectory, "WinDivert.dll"));
+            DriverWarningText.Text = hasDll
+                ? "WinDivert needs Administrator privileges to limit speeds."
+                : "WinDivert.dll / WinDivert64.sys missing (check Windows Defender / folder).";
+        }
 
         SyncRows(stats.Apps);
     }
@@ -259,6 +272,22 @@ public partial class MainWindow : Window
         _showSystemApps = ShowSystemToggle.IsChecked == true;
         ShowSystemToggle.Content = _showSystemApps ? "System: On" : "System: Off";
         SyncRows(_lastApps);
+    }
+
+    private void RunAsAdmin_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            var exe = Path.Combine(AppContext.BaseDirectory, "NetMixer.exe");
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
+            {
+                FileName = exe,
+                UseShellExecute = true,
+                Verb = "runas"
+            });
+            System.Windows.Application.Current.Shutdown();
+        }
+        catch { }
     }
 
     private void Window_Deactivated(object sender, EventArgs e) => Hide();
