@@ -53,13 +53,14 @@
                                   Cursor="Hand"
                                   ToolTip="Show or hide Windows &amp; driver background apps (NVIDIA, svchost, etc.)"/>
                     <ComboBox x:Name="MaxSpeedCombo"
-                              Width="86"
+                              Width="104"
                               SelectionChanged="MaxSpeedCombo_SelectionChanged"
                               Background="#2A2A34"
                               Foreground="#111111"
                               FontSize="11">
+                        <ComboBoxItem x:Name="AutoMaxItem" Content="Auto" Tag="0" IsSelected="True"/>
                         <ComboBoxItem Content="50 Mbps" Tag="50"/>
-                        <ComboBoxItem Content="100 Mbps" Tag="100" IsSelected="True"/>
+                        <ComboBoxItem Content="100 Mbps" Tag="100"/>
                         <ComboBoxItem Content="300 Mbps" Tag="300"/>
                         <ComboBoxItem Content="1000 Mbps" Tag="1000"/>
                     </ComboBox>

@@ -31,7 +31,7 @@ public sealed class IpcClient
         }, ct);
 
     public Task<bool> SetMaxBandwidthAsync(int mbps, CancellationToken ct = default)
-        => SendOkAsync("set_max_bandwidth", new { mbps = Math.Max(1, mbps) }, ct);
+        => SendOkAsync("set_max_bandwidth", new { mbps = Math.Max(0, mbps) }, ct);
 
     private async Task<bool> SendOkAsync(string method, object? @params, CancellationToken ct)
     {

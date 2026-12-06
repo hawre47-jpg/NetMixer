@@ -28,6 +28,9 @@ public sealed class StatsPayloadDto
     [JsonPropertyName("max_bps")]
     public ulong MaxBps { get; set; }
 
+    [JsonPropertyName("auto_max")]
+    public bool AutoMax { get; set; }
+
     [JsonPropertyName("driver_active")]
     public bool DriverActive { get; set; }
 

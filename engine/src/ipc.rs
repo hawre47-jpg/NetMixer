@@ -27,6 +27,7 @@ pub struct IpcResponse {
 #[derive(Debug, Serialize)]
 pub struct StatsPayload {
     pub max_bps: u64,
+    pub auto_max: bool,
     pub driver_active: bool,
     pub is_elevated: bool,
     pub apps: Vec<AppRule>,
@@ -60,11 +61,13 @@ pub fn dispatch_request(
         },
         "get_stats" => {
             let mut mgr = manager.lock().unwrap();
+            let snapshot = mgr.snapshot(now);
             let payload = StatsPayload {
                 max_bps: mgr.max_bps(),
+                auto_max: mgr.is_auto_max(),
                 driver_active,
                 is_elevated,
-                apps: mgr.snapshot(now),
+                apps: snapshot,
             };
             IpcResponse {
                 id: req.id,

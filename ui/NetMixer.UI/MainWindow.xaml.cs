@@ -129,6 +129,12 @@ public partial class MainWindow : Window
             return;
         }
 
+        if (stats.AutoMax && AutoMaxItem is not null)
+        {
+            var mbps = Math.Max(1, (int)Math.Round(stats.MaxBps / 125_000.0));
+            AutoMaxItem.Content = $"Auto ({mbps}M)";
+        }
+
         if (stats.DriverActive)
         {
             StatusText.Text = "WinDivert Active · Shaping live traffic";

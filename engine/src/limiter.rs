@@ -93,6 +93,8 @@ struct AppState {
 
 pub struct BandwidthManager {
     max_bps: u64,
+    auto_max: bool,
+    observed_peak_bps: u64,
     apps: HashMap<String, AppState>,
     last_tick: Instant,
 }
@@ -101,6 +103,8 @@ impl BandwidthManager {
     pub fn new(max_bps: u64) -> Self {
         Self {
             max_bps: max_bps.max(10_000),
+            auto_max: true,
+            observed_peak_bps: 0,
             apps: HashMap::new(),
             last_tick: Instant::now(),
         }
@@ -110,9 +114,21 @@ impl BandwidthManager {
         self.max_bps
     }
 
+    pub fn is_auto_max(&self) -> bool {
+        self.auto_max
+    }
+
+    /// Sets manual max Mbps, or `0` to enable automatic peak detection.
     pub fn set_max_mbps(&mut self, mbps: u64, now: Instant) {
-        let new_max = (mbps.max(1)) * 125_000;
-        self.max_bps = new_max;
+        if mbps == 0 {
+            self.auto_max = true;
+            if self.observed_peak_bps > 0 {
+                self.max_bps = self.observed_peak_bps.max(1_250_000);
+            }
+        } else {
+            self.auto_max = false;
+            self.max_bps = mbps * 125_000;
+        }
         for app in self.apps.values_mut() {
             let eff = Self::effective_rate_bps(self.max_bps, app.percent, app.paused);
             app.dl_bucket.set_rate(eff, now);
@@ -204,17 +220,30 @@ impl BandwidthManager {
         allowed
     }
 
-    /// Samples live throughput every >= 500ms.
+    /// Samples live throughput every >= 250ms and updates Auto-Peak max_bps.
     pub fn sample_rates(&mut self, now: Instant) {
         let elapsed = now.saturating_duration_since(self.last_tick).as_secs_f64();
         if elapsed < 0.25 {
             return;
         }
+        let mut total_dl_bps: u64 = 0;
         for app in self.apps.values_mut() {
             app.dl_bps = (app.dl_bytes_window as f64 / elapsed) as u64;
             app.ul_bps = (app.ul_bytes_window as f64 / elapsed) as u64;
+            total_dl_bps += app.dl_bps;
             app.dl_bytes_window = 0;
             app.ul_bytes_window = 0;
+        }
+        if self.auto_max && total_dl_bps > self.observed_peak_bps && total_dl_bps >= 250_000 {
+            self.observed_peak_bps = total_dl_bps;
+            self.max_bps = self.observed_peak_bps;
+            for app in self.apps.values_mut() {
+                if app.percent < 100 && !app.paused {
+                    let eff = Self::effective_rate_bps(self.max_bps, app.percent, app.paused);
+                    app.dl_bucket.set_rate(eff, now);
+                    app.ul_bucket.set_rate(eff, now);
+                }
+            }
         }
         self.last_tick = now;
     }
@@ -276,5 +305,24 @@ mod tests {
         assert!(mgr.allow_packet("chrome.exe", "C:\\chrome.exe", 1500, false, t0));
         // Burst cap is 4096, so 3rd 1500B packet should be throttled
         assert!(!mgr.allow_packet("chrome.exe", "C:\\chrome.exe", 1500, false, t0));
+    }
+
+    #[test]
+    fn auto_max_tracks_observed_peak_and_toggles() {
+        let t0 = Instant::now();
+        let mut mgr = BandwidthManager::new(DEFAULT_MAX_BPS);
+        assert!(mgr.is_auto_max());
+
+        // Simulate 5 MB/s download in 1 second
+        mgr.allow_packet("idm.exe", "", 5_000_000, false, t0);
+        mgr.sample_rates(t0 + Duration::from_secs(1));
+        assert!(mgr.max_bps() >= 4_900_000 && mgr.max_bps() <= 5_100_000);
+
+        mgr.set_max_mbps(50, t0 + Duration::from_secs(1));
+        assert!(!mgr.is_auto_max());
+        assert_eq!(mgr.max_bps(), 50 * 125_000);
+
+        mgr.set_max_mbps(0, t0 + Duration::from_secs(1));
+        assert!(mgr.is_auto_max());
     }
 }
