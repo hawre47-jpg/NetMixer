@@ -47,7 +47,14 @@ public class UnitTests
     [Theory]
     [InlineData("svchost.exe", @"C:\Windows\System32\svchost.exe", true)]
     [InlineData("nvcontainer.exe", @"C:\Program Files\NVIDIA Corporation\NvContainer\nvcontainer.exe", true)]
+    [InlineData("NVIDIA Overlay.exe", @"C:\Program Files\NVIDIA Corporation\NVIDIA App\CEF\NVIDIA Overlay.exe", true)]
+    [InlineData("postgres.exe", "", true)]
+    [InlineData("python.exe", @"C:\Users\hawre\AppData\Local\Python\pythoncore-3.14-64\python.exe", true)]
+    [InlineData("Nahimic3.exe", @"C:\Program Files\WindowsApps\A-Volute.Nahimic\Nahimic3.exe", true)]
+    [InlineData("msedgewebview2.exe", @"C:\Program Files (x86)\Microsoft\EdgeWebView\Application\msedgewebview2.exe", true)]
+    [InlineData("language_server.exe", @"C:\Users\hawre\AppData\Local\Programs\Antigravity\resources\bin\language_server.exe", true)]
     [InlineData("chrome.exe", @"C:\Program Files\Google\Chrome\Application\chrome.exe", false)]
+    [InlineData("misterdownloadmanager.exe", @"C:\Users\hawre\AppData\Local\Programs\Mister Download Manager\misterdownloadmanager.exe", false)]
     [InlineData("discord.exe", @"C:\Users\user\AppData\Local\Discord\Discord.exe", false)]
     public void SystemAppFilter_IdentifiesSystemAndBackgroundApps(string process, string path, bool expected)
     {
