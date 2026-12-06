@@ -48,3 +48,36 @@ public static class SpeedFormatter
 
     public static int ClampPercent(int percent) => Math.Clamp(percent, 0, 100);
 }
+
+public static class SystemAppFilter
+{
+    private static readonly HashSet<string> SystemNames = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "system", "idle", "svchost.exe", "lsass.exe", "services.exe", "wininit.exe",
+        "csrss.exe", "smss.exe", "dashost.exe", "spoolsv.exe", "searchhost.exe",
+        "runtimebroker.exe", "backgroundtaskhost.exe", "taskhostw.exe", "sihost.exe",
+        "dllhost.exe", "conhost.exe", "smartscreen.exe", "msmpeng.exe", "audiodg.exe",
+        "fontdrvhost.exe", "aggregatorhost.exe", "widgetservice.exe", "widgets.exe",
+        "nvcontainer.exe", "nvdisplay.container.exe", "nvidia web helper.exe",
+        "nvidia share.exe", "nvtelemetrycontainer.exe", "rtkbtmanserv.exe",
+        "securityhealthservice.exe", "searchindexer.exe", "wuauclt.exe"
+    };
+
+    public static bool IsSystemOrBackground(string processName, string? exePath)
+    {
+        if (string.IsNullOrWhiteSpace(processName)) return true;
+        if (SystemNames.Contains(processName)) return true;
+
+        if (!string.IsNullOrWhiteSpace(exePath))
+        {
+            var normalized = exePath.Replace('/', '\\');
+            if (normalized.Contains(@"\Windows\System32\", StringComparison.OrdinalIgnoreCase) ||
+                normalized.Contains(@"\Windows\SysWOW64\", StringComparison.OrdinalIgnoreCase) ||
+                normalized.Contains(@"\Windows\SystemApps\", StringComparison.OrdinalIgnoreCase))
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+}

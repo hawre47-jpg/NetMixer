@@ -80,6 +80,8 @@ public partial class MainWindow : Window
     private readonly ObservableCollection<AppRowViewModel> _rows = new();
     private readonly Dictionary<string, ImageSource?> _iconCache = new(StringComparer.OrdinalIgnoreCase);
     private readonly DispatcherTimer _pollTimer;
+    private List<AppRuleDto> _lastApps = new();
+    private bool _showSystemApps;
 
     public MainWindow()
     {
@@ -119,7 +121,21 @@ public partial class MainWindow : Window
 
     private void SyncRows(List<AppRuleDto> apps)
     {
-        foreach (var dto in apps)
+        _lastApps = apps;
+        var filtered = apps.Where(dto =>
+            _showSystemApps ||
+            dto.Paused ||
+            dto.Percent < 100 ||
+            !SystemAppFilter.IsSystemOrBackground(dto.Process, dto.ExePath)).ToList();
+
+        var visibleSet = new HashSet<string>(filtered.Select(a => a.Process), StringComparer.OrdinalIgnoreCase);
+        for (int i = _rows.Count - 1; i >= 0; i--)
+        {
+            if (!visibleSet.Contains(_rows[i].Process))
+                _rows.RemoveAt(i);
+        }
+
+        foreach (var dto in filtered)
         {
             var existing = _rows.FirstOrDefault(r => r.Process.Equals(dto.Process, StringComparison.OrdinalIgnoreCase));
             var summary = $"{SpeedFormatter.FormatBps(dto.DlBps)} ↓ · {SpeedFormatter.FormatBps(dto.UlBps)} ↑";
@@ -236,6 +252,13 @@ public partial class MainWindow : Window
         {
             await _ipc.SetMaxBandwidthAsync(mbps);
         }
+    }
+
+    private void ShowSystemToggle_Changed(object sender, RoutedEventArgs e)
+    {
+        _showSystemApps = ShowSystemToggle.IsChecked == true;
+        ShowSystemToggle.Content = _showSystemApps ? "System: On" : "System: Off";
+        SyncRows(_lastApps);
     }
 
     private void Window_Deactivated(object sender, EventArgs e) => Hide();

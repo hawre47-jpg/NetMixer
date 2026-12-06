@@ -43,4 +43,14 @@ public class UnitTests
         Assert.Equal("chrome.exe", dto.Apps[0].Process);
         Assert.Equal(10, dto.Apps[0].Percent);
     }
+
+    [Theory]
+    [InlineData("svchost.exe", @"C:\Windows\System32\svchost.exe", true)]
+    [InlineData("nvcontainer.exe", @"C:\Program Files\NVIDIA Corporation\NvContainer\nvcontainer.exe", true)]
+    [InlineData("chrome.exe", @"C:\Program Files\Google\Chrome\Application\chrome.exe", false)]
+    [InlineData("discord.exe", @"C:\Users\user\AppData\Local\Discord\Discord.exe", false)]
+    public void SystemAppFilter_IdentifiesSystemAndBackgroundApps(string process, string path, bool expected)
+    {
+        Assert.Equal(expected, SystemAppFilter.IsSystemOrBackground(process, path));
+    }
 }

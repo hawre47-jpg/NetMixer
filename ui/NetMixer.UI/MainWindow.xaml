@@ -38,9 +38,21 @@
                 </StackPanel>
 
                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-                    <TextBlock Text="Max:" Foreground="#9CA3AF" FontSize="11" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                    <ToggleButton x:Name="ShowSystemToggle"
+                                  Content="System: Off"
+                                  Checked="ShowSystemToggle_Changed"
+                                  Unchecked="ShowSystemToggle_Changed"
+                                  Background="#2A2A34"
+                                  Foreground="#D1D5DB"
+                                  BorderBrush="#3A3A46"
+                                  BorderThickness="1"
+                                  Padding="8,4"
+                                  Margin="0,0,6,0"
+                                  FontSize="11"
+                                  Cursor="Hand"
+                                  ToolTip="Show or hide Windows &amp; driver background apps (NVIDIA, svchost, etc.)"/>
                     <ComboBox x:Name="MaxSpeedCombo"
-                              Width="92"
+                              Width="86"
                               SelectionChanged="MaxSpeedCombo_SelectionChanged"
                               Background="#2A2A34"
                               Foreground="#111111"
